@@ -1,0 +1,33 @@
+version: "3.8"
+services:
+  mongo:
+    image: mongo:6.0
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    image: YOUR_DOCKERHUB_USER/crud-dd-backend:latest
+    restart: unless-stopped
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/dd_db
+    depends_on:
+      - mongo
+
+  frontend:
+    image: YOUR_DOCKERHUB_USER/crud-dd-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:stable-alpine
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+
+volumes:
+  mongo_data:
