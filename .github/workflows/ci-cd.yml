@@ -53,61 +53,61 @@ jobs:
             mkdir -p ~/crud-dd-task
             # write production docker-compose on the server
             cat > ~/crud-dd-task/docker-compose.prod.yml <<'EOF'
-version: "3.8"
-services:
-  mongo:
-    image: mongo:6.0
-    restart: unless-stopped
-    volumes:
-      - mongo_data:/data/db
+            version: "3.8"
+            services:
+              mongo:
+                image: mongo:6.0
+                restart: unless-stopped
+                volumes:
+                  - mongo_data:/data/db
 
-  backend:
-    image: ${DOCKERHUB_USER}/crud-dd-backend:${GIT_SHA}
-    restart: unless-stopped
-    environment:
-      - MONGODB_URI=mongodb://mongo:27017/dd_db
-    depends_on:
-      - mongo
+              backend:
+                image: ${DOCKERHUB_USER}/crud-dd-backend:${GIT_SHA}
+                restart: unless-stopped
+                environment:
+                  - MONGODB_URI=mongodb://mongo:27017/dd_db
+                depends_on:
+                  - mongo
 
-  frontend:
-    image: ${DOCKERHUB_USER}/crud-dd-frontend:${GIT_SHA}
-    restart: unless-stopped
-    depends_on:
-      - backend
+              frontend:
+                image: ${DOCKERHUB_USER}/crud-dd-frontend:${GIT_SHA}
+                restart: unless-stopped
+                depends_on:
+                  - backend
 
-  nginx:
-    image: nginx:stable-alpine
-    volumes:
-      - ~/crud-dd-task/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    ports:
-      - "80:80"
-    depends_on:
-      - frontend
+              nginx:
+                image: nginx:stable-alpine
+                volumes:
+                  - ~/crud-dd-task/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+                ports:
+                  - "80:80"
+                depends_on:
+                  - frontend
 
-volumes:
-  mongo_data:
-EOF
+            volumes:
+              mongo_data:
+            EOF
 
             # create nginx config on the server
             mkdir -p ~/crud-dd-task/nginx
             cat > ~/crud-dd-task/nginx/default.conf <<'EOF'
-server {
-    listen 80;
-    server_name _;
+            server {
+              listen 80;
+              server_name _;
 
-    location /api/ {
-        proxy_pass http://backend:8080/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    }
+              location /api/ {
+                proxy_pass http://backend:8080/;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              }
 
-    location / {
-        proxy_pass http://frontend:80/;
-        proxy_set_header Host $host;
-    }
-}
-EOF
+              location / {
+                proxy_pass http://frontend:80/;
+                proxy_set_header Host $host;
+              }
+            }
+            EOF
 
             # export placeholders so file uses correct image tags
             export DOCKERHUB_USER=${{ secrets.DOCKERHUB_USERNAME }}
